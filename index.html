@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Attendance — Hazri System (Demo)</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--blue:#1d4ed8;--blue2:#2563eb;--blue-light:#dbeafe;--green:#15803d;--green-light:#dcfce7;
+    --amber:#b45309;--amber-light:#fef3c7;--red:#b91c1c;--red-light:#fee2e2;
+    --ink:#1c1917;--muted:#57534e;--line:#e7e5e4;--bg:#fafaf9;--card:#fff;--radius:14px}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Nastaliq Urdu",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+  .urdu{font-family:"Noto Nastaliq Urdu","Urdu Typesetting",serif;direction:rtl;text-align:right;line-height:2.05}
+  header{background:linear-gradient(135deg,#1e3a8a,#1d4ed8 55%,#0ea5e9);color:#fff;padding:28px 18px 24px;text-align:center}
+  header .logo{font-size:2.4rem;line-height:1} header h1{font-size:1.85rem;margin:6px 0 2px} header .tag{opacity:.93}
+  .wrap{max-width:980px;margin:0 auto;padding:18px 14px 48px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  .card h2{font-size:1.12rem;color:var(--blue);margin-bottom:4px} .sub{color:var(--muted);font-size:.9rem;margin-bottom:14px}
+  .disclaimer{background:var(--amber-light);border:1.5px solid #fcd34d;border-radius:12px;padding:14px 16px;margin-bottom:16px;font-size:.95rem}
+  .disclaimer strong{color:var(--amber)}
+  label{font-weight:650;font-size:.92rem;display:block;margin-bottom:6px}
+  input[type=text],input[type=date],input[type=number],input[type=file]{width:100%;padding:11px;border:1.5px solid var(--line);border-radius:10px;font-size:1rem;background:#fff}
+  .grid2{display:grid;grid-template-columns:1fr;gap:14px}@media(min-width:700px){.grid2{grid-template-columns:1fr 1fr}}
+  .grid3{display:grid;grid-template-columns:1fr;gap:12px}@media(min-width:700px){.grid3{grid-template-columns:1fr 1fr 1fr}}
+  .btn{display:inline-block;border:none;cursor:pointer;font-size:.98rem;font-weight:700;padding:12px 18px;border-radius:11px;text-align:center;width:100%}
+  .btn:hover{opacity:.88}.btn-blue{background:var(--blue2);color:#fff}
+  .btn-green{background:var(--green);color:#fff}
+  .btn-outline{background:#fff;color:var(--blue);border:1.5px solid var(--blue2)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  video,canvas#photoCanvas{width:100%;max-height:340px;background:#111827;border-radius:12px;object-fit:contain}
+  .status{border-radius:10px;padding:11px 13px;font-size:.93rem;margin-top:12px;background:#eff6ff;border:1px solid #bfdbfe}
+  .status.warn{background:var(--amber-light);border-color:#fcd34d}
+  .status.good{background:var(--green-light);border-color:#86efac}
+  .bigcount{font-size:2.2rem;font-weight:800;color:var(--blue);text-align:center;line-height:1.15}
+  .countlbl{text-align:center;color:var(--muted);font-size:.9rem}
+  .manual{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:10px}
+  .manual button{width:46px;height:46px;font-size:1.4rem;border-radius:11px;border:1.5px solid var(--blue2);background:#fff;color:var(--blue);cursor:pointer;font-weight:800}
+  .manual input{width:90px;text-align:center}
+  table{width:100%;border-collapse:collapse;font-size:.96rem}
+  th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+  th{color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.5px}
+  tr.present td{background:#f0fdf4}
+  .badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.78rem;font-weight:800}
+  .badge-sample{background:var(--amber-light);color:var(--amber)}
+  .badge-present{background:var(--green-light);color:var(--green)}
+  .badge-absent{background:var(--red-light);color:var(--red)}
+  .toggle{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 16px;font-weight:700;cursor:pointer;font-size:.9rem;white-space:nowrap}
+  .toggle.on{background:var(--green);border-color:var(--green);color:#fff}
+  .remove{border:none;background:none;color:var(--red);cursor:pointer;font-size:1.05rem;padding:4px 8px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
+  .stat{border:1px solid var(--line);border-radius:12px;padding:14px 6px}
+  .stat .n{font-size:1.7rem;font-weight:800}.stat .l{color:var(--muted);font-size:.85rem}
+  .note{font-size:.88rem;color:var(--muted);background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:11px 13px;margin-top:12px}
+  footer{text-align:center;color:var(--muted);font-size:.86rem;padding:10px 14px 30px}
+  @media(max-width:560px){th.hide,td.hide{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" aria-hidden="true">🎓</div>
+  <h1>Smart Attendance</h1>
+  <p class="tag">Hazri System — camera se chehray ginein, hazri lagayen, report download karen (demo)</p>
+  <p class="urdu" lang="ur" style="text-align:center">حاضری نظام — کیمرے سے چہرے گنیں، حاضری لگائیں، رپورٹ ڈاؤن لوڈ کریں</p>
+</header>
+
+<div class="wrap">
+  <div class="disclaimer" role="alert">
+    <strong>⚠ Demo limit — zaroor parhen:</strong>
+    Yeh system sirf <strong>chehron ki tadaad (face presence/count)</strong> gin sakta hai — yeh <strong>pehchan (face recognition) nahi</strong> karta,
+    yani yeh nahi bata sakta ke kaun sa student hai. "Detected count jitne present mark karen" sirf list ke pehle utne students ko tick karta hai;
+    asal hazri teacher ko khud verify karni hai. Face detection browser ke <em>FaceDetector</em> API par hai, jo har browser mein nahi hota —
+    na ho to manual count istemal karen. Koi photo/video kahin upload nahi hota.
+    <span class="urdu" lang="ur" style="display:block">یہ نظام صرف چہروں کی تعداد گنتا ہے، شناخت نہیں کرتا۔ اصل حاضری استاد خود تصدیق کریں۔</span>
+  </div>
+
+  <section class="card">
+    <h2>Class ki maloomat / Class details</h2>
+    <div class="grid3">
+      <div><label for="className">Class / Section</label><input type="text" id="className" value="Class 8 — A (sample)"></div>
+      <div><label for="attDate">Date / Tareekh</label><input type="date" id="attDate"></div>
+      <div><label for="teacher">Teacher (optional)</label><input type="text" id="teacher" placeholder="Teacher ka naam"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Step 1 — Camera ya photo se chehray ginein / Count faces</h2>
+    <p class="sub">Webcam on karke class ki taraf karen, ya group photo upload karen.
+      <span class="urdu" lang="ur">ویب کیم آن کریں یا گروپ تصویر اپ لوڈ کریں۔</span></p>
+    <div class="grid2">
+      <div>
+        <video id="video" autoplay playsinline muted aria-label="Webcam preview"></video>
+        <canvas id="photoCanvas" width="640" height="400" style="display:none" aria-label="Uploaded photo"></canvas>
+        <div class="grid2" style="margin-top:12px">
+          <button type="button" class="btn btn-blue" id="camBtn">📷 Webcam on karen</button>
+          <button type="button" class="btn btn-outline" id="stopBtn" disabled>⏹ Camera band karen</button>
+        </div>
+        <label for="photo" style="margin-top:14px">Ya group photo upload karen</label>
+        <input type="file" id="photo" accept="image/*">
+      </div>
+      <div>
+        <button type="button" class="btn btn-green" id="detectBtn">🔍 Chehray ginein — Detect faces</button>
+        <div class="status" id="detectStatus" aria-live="polite">Abhi detection nahi hui. Pehle webcam on karen ya photo upload karen, phir "Chehray ginein" dabayen.</div>
+        <p class="bigcount" id="faceCount" style="margin-top:16px">—</p>
+        <p class="countlbl">detected / manual count (chehron ki tadaad)</p>
+        <div class="manual">
+          <button type="button" id="minusBtn" aria-label="Count kam karen">−</button>
+          <input type="number" id="manualCount" min="0" max="500" value="0" aria-label="Manual count">
+          <button type="button" id="plusBtn" aria-label="Count barhayen">+</button>
+        </div>
+        <p class="note">Manual count: agar FaceDetector available nahi ya ginti ghalat aaye, to khud tadaad likhen / + − se set karen.</p>
+        <button type="button" class="btn btn-blue" id="markBtn" style="margin-top:12px">✅ Itne students present mark karen (list ke pehle N)</button>
+        <p class="note">⚠ Yeh pehchan nahi hai — sirf pehle N students tick honge. Baad mein list mein har student ko khud check karke theek karen.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Step 2 — Students aur hazri / Student list &amp; attendance</h2>
+    <p class="sub">Neeche <span class="badge badge-sample">SAMPLE</span> students sirf demo ke liye hain — apne asal students add karen, sample remove kar den.
+      Present/Absent button se hazri badlen. <span class="urdu" lang="ur">نمونہ طلبہ صرف ڈیمو کے لیے ہیں۔</span></p>
+    <div class="grid3">
+      <div><label for="newRoll">Roll No.</label><input type="text" id="newRoll" placeholder="e.g. 13"></div>
+      <div><label for="newName">Student ka naam</label><input type="text" id="newName" placeholder="e.g. Ahmed Raza"></div>
+      <div><label>&nbsp;</label><button type="button" class="btn btn-blue" id="addBtn">➕ Student add karen</button></div>
+    </div>
+    <div style="overflow-x:auto;margin-top:16px">
+      <table aria-label="Student attendance list">
+        <thead><tr><th>Roll</th><th>Naam / Name</th><th class="hide">Status</th><th>Hazri</th><th></th></tr></thead>
+        <tbody id="studentBody"></tbody>
+      </table>
+    </div>
+    <div class="grid2" style="margin-top:14px">
+      <button type="button" class="btn btn-outline" id="allPresentBtn">Sab ko present karen</button>
+      <button type="button" class="btn btn-outline" id="clearAttBtn">Hazri saaf karen (sab absent)</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Step 3 — Report / Attendance report</h2>
+    <div class="stats">
+      <div class="stat"><div class="n" id="statTotal">0</div><div class="l">Total students</div></div>
+      <div class="stat"><div class="n" id="statPresent" style="color:var(--green)">0</div><div class="l">Present / Hazir</div></div>
+      <div class="stat"><div class="n" id="statAbsent" style="color:var(--red)">0</div><div class="l">Absent / Ghair hazir</div></div>
+    </div>
+    <p class="sub" id="statPct" style="text-align:center;margin-top:12px"></p>
+    <button type="button" class="btn btn-green" id="csvBtn">⬇ CSV report download karen</button>
+    <p class="note">CSV Excel / Google Sheets mein khul jati hai. Report isi browser mein banti hai — koi data server par nahi jata.
+      Note: page refresh karne se list reset ho jayegi (demo mein database nahi hai).</p>
+  </section>
+</div>
+<footer>Smart Attendance (demo) — face count only, no face recognition. Teacher verification required.</footer>
+
+<script>
+"use strict";
+/* Sample students are clearly labelled SAMPLE in the UI. */
+var students = [
+  {roll:"1", name:"Ali Hassan", sample:true, present:false},
+  {roll:"2", name:"Fatima Zahra", sample:true, present:false},
+  {roll:"3", name:"Usman Tariq", sample:true, present:false},
+  {roll:"4", name:"Ayesha Khan", sample:true, present:false},
+  {roll:"5", name:"Bilal Ahmed", sample:true, present:false},
+  {roll:"6", name:"Maryam Noor", sample:true, present:false},
+  {roll:"7", name:"Hamza Sheikh", sample:true, present:false},
+  {roll:"8", name:"Zainab Tariq", sample:true, present:false},
+  {roll:"9", name:"Abdullah Raza", sample:true, present:false},
+  {roll:"10", name:"Hira Shahid", sample:true, present:false},
+  {roll:"11", name:"Omar Farooq", sample:true, present:false},
+  {roll:"12", name:"Iqra Bibi", sample:true, present:false}
+];
+var stream = null;
+var photoReady = false;
+
+document.getElementById("attDate").value = new Date().toISOString().slice(0,10);
+
+function esc(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function render(){
+  var body = document.getElementById("studentBody");
+  if (!students.length){
+    body.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted)">Koi student nahi — oopar se add karen.</td></tr>';
+  } else {
+    body.innerHTML = students.map(function(s, i){
+      return '<tr class="'+(s.present?"present":"")+'"><td>'+esc(s.roll)+'</td>'+
+        '<td><strong>'+esc(s.name)+'</strong>'+(s.sample?' <span class="badge badge-sample">SAMPLE</span>':"")+'</td>'+
+        '<td class="hide"><span class="badge '+(s.present?"badge-present":"badge-absent")+'">'+
+          (s.present?"Present":"Absent")+"</span></td>"+
+        '<td><button type="button" class="toggle'+(s.present?" on":"")+'" data-toggle="'+i+'">'+
+          (s.present?"✓ Present":"Absent")+"</button></td>"+
+        '<td><button type="button" class="remove" data-remove="'+i+'" aria-label="Remove '+esc(s.name)+'">🗑</button></td></tr>';
+    }).join("");
+  }
+  body.querySelectorAll("[data-toggle]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var i = Number(btn.getAttribute("data-toggle"));
+      students[i].present = !students[i].present; render();
+    });
+  });
+  body.querySelectorAll("[data-remove]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      students.splice(Number(btn.getAttribute("data-remove")), 1); render();
+    });
+  });
+  var present = students.filter(function(s){return s.present;}).length;
+  document.getElementById("statTotal").textContent = students.length;
+  document.getElementById("statPresent").textContent = present;
+  document.getElementById("statAbsent").textContent = students.length - present;
+  document.getElementById("statPct").textContent = students.length
+    ? "Hazri: " + Math.round(100*present/students.length) + "% (" + present + " / " + students.length + ")"
+    : "";
+}
+render();
+
+document.getElementById("addBtn").addEventListener("click", function(){
+  var roll = document.getElementById("newRoll").value.trim();
+  var name = document.getElementById("newName").value.trim();
+  if (!name){ alert("Student ka naam likhen."); return; }
+  if (!roll) roll = String(students.length + 1);
+  students.push({roll:roll, name:name, sample:false, present:false});
+  document.getElementById("newRoll").value = "";
+  document.getElementById("newName").value = "";
+  render();
+});
+document.getElementById("allPresentBtn").addEventListener("click", function(){
+  students.forEach(function(s){ s.present = true; }); render();
+});
+document.getElementById("clearAttBtn").addEventListener("click", function(){
+  students.forEach(function(s){ s.present = false; }); render();
+});
+
+/* ---------- Webcam ---------- */
+var video = document.getElementById("video");
+var photoCanvas = document.getElementById("photoCanvas");
+function setStatus(msg, kind){
+  var el = document.getElementById("detectStatus");
+  el.textContent = msg;
+  el.className = "status" + (kind ? " " + kind : "");
+}
+document.getElementById("camBtn").addEventListener("click", function(){
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    setStatus("Is browser mein webcam access available nahi. Photo upload karen ya manual count istemal karen. " +
+      "(Note: kuch browsers file:// par camera rok dete hain — tab page ko localhost/https par kholen.)", "warn");
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({video:true, audio:false}).then(function(s){
+    stream = s; video.srcObject = s;
+    video.style.display = "block"; photoCanvas.style.display = "none"; photoReady = false;
+    document.getElementById("stopBtn").disabled = false;
+    setStatus("Webcam on hai. Class ko frame mein layen, phir \"Chehray ginein\" dabayen.", "good");
+  }).catch(function(err){
+    setStatus("Camera on nahi ho saka (" + err.name + "). Permission den, ya photo upload / manual count istemal karen. " +
+      "file:// par kuch browsers camera block kar dete hain.", "warn");
+  });
+});
+document.getElementById("stopBtn").addEventListener("click", function(){
+  if (stream){ stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; }
+  video.srcObject = null;
+  document.getElementById("stopBtn").disabled = true;
+  setStatus("Camera band kar diya gaya.", "");
+});
+
+/* ---------- Photo upload ---------- */
+document.getElementById("photo").addEventListener("change", function(ev){
+  var file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  var url = URL.createObjectURL(file);
+  var img = new Image();
+  img.onload = function(){
+    var ctx = photoCanvas.getContext("2d");
+    ctx.fillStyle = "#111827"; ctx.fillRect(0,0,photoCanvas.width,photoCanvas.height);
+    var scale = Math.min(photoCanvas.width/img.width, photoCanvas.height/img.height);
+    var dw = img.width*scale, dh = img.height*scale;
+    ctx.drawImage(img, (photoCanvas.width-dw)/2, (photoCanvas.height-dh)/2, dw, dh);
+    URL.revokeObjectURL(url);
+    photoCanvas.style.display = "block"; video.style.display = "none"; photoReady = true;
+    setStatus("Photo load ho gayi. Ab \"Chehray ginein\" dabayen.", "good");
+  };
+  img.onerror = function(){ setStatus("Yeh file photo ke tor par nahi khuli. JPG/PNG select karen.", "warn"); };
+  img.src = url;
+});
+
+/* ---------- Face-presence detection (count only, no recognition) ---------- */
+function setCount(n){
+  n = Math.max(0, Math.min(500, Math.round(n) || 0));
+  document.getElementById("manualCount").value = n;
+  document.getElementById("faceCount").textContent = n;
+  return n;
+}
+document.getElementById("manualCount").addEventListener("input", function(ev){ setCount(Number(ev.target.value)); });
+document.getElementById("plusBtn").addEventListener("click", function(){
+  setCount(Number(document.getElementById("manualCount").value) + 1);
+});
+document.getElementById("minusBtn").addEventListener("click", function(){
+  setCount(Number(document.getElementById("manualCount").value) - 1);
+});
+
+document.getElementById("detectBtn").addEventListener("click", function(){
+  var source = null, sourceName = "";
+  if (photoReady && photoCanvas.style.display !== "none"){ source = photoCanvas; sourceName = "photo"; }
+  else if (stream && video.readyState >= 2){ source = video; sourceName = "webcam"; }
+  if (!source){
+    setStatus("Pehle webcam on karen ya group photo upload karen — phir detection chalegi. " +
+      "Warna manual count khud set kar den.", "warn");
+    return;
+  }
+  if (!("FaceDetector" in window)){
+    setStatus("⚠ Is browser mein FaceDetector API available nahi hai (yeh zyada tar Chrome/Edge ke kuch versions mein hota hai). " +
+      "Ghabrayen nahi — neeche manual count mein khud chehron ki tadaad likhen, baqi system waisa hi chalega.", "warn");
+    return;
+  }
+  setStatus("Chehray gin rahe hain…", "");
+  var detector;
+  try { detector = new window.FaceDetector({fastMode:true, maxDetectedFaces:100}); }
+  catch(e){
+    setStatus("FaceDetector start nahi ho saka (" + e.message + "). Manual count istemal karen.", "warn");
+    return;
+  }
+  detector.detect(source).then(function(faces){
+    setCount(faces.length);
+    setStatus("✓ " + sourceName + " mein " + faces.length + " chehra/chehray mile. " +
+      "Yeh sirf tadaad hai, pehchan nahi. Ginti theek na lage to manual count se durust karen, phir present mark karen.",
+      faces.length ? "good" : "warn");
+  }).catch(function(err){
+    setStatus("Detection fail ho gayi (" + err.message + "). Roshni behtar karke dobara try karen, ya manual count istemal karen.", "warn");
+  });
+});
+
+/* ---------- Mark present from count (honest: first N, teacher verifies) ---------- */
+document.getElementById("markBtn").addEventListener("click", function(){
+  var n = Number(document.getElementById("manualCount").value) || 0;
+  if (!students.length){ alert("Pehle students add karen."); return; }
+  if (n <= 0){ alert("Count 0 hai — pehle chehray ginein ya manual count set karen."); return; }
+  students.forEach(function(s, i){ s.present = i < n; });
+  render();
+  setStatus("List ke pehle " + Math.min(n, students.length) + " students present mark ho gaye. " +
+    "⚠ Yeh pehchan par mabni nahi — har student ko list mein khud verify karke theek karen.", "warn");
+  document.getElementById("studentBody").scrollIntoView({behavior:"smooth", block:"center"});
+});
+
+/* ---------- CSV export ---------- */
+function csvCell(v){
+  v = String(v == null ? "" : v);
+  return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+}
+document.getElementById("csvBtn").addEventListener("click", function(){
+  var cls = document.getElementById("className").value.trim() || "Class";
+  var date = document.getElementById("attDate").value || new Date().toISOString().slice(0,10);
+  var teacher = document.getElementById("teacher").value.trim();
+  var present = students.filter(function(s){return s.present;}).length;
+  var lines = [
+    ["Smart Attendance Report (demo - face count only, teacher verified)"],
+    ["Class", cls], ["Date", date], ["Teacher", teacher],
+    ["Total Students", students.length], ["Present", present],
+    ["Absent", students.length - present],
+    ["Attendance %", students.length ? Math.round(100*present/students.length) : 0],
+    [],
+    ["Roll No", "Student Name", "Sample Student?", "Status"]
+  ];
+  students.forEach(function(s){
+    lines.push([s.roll, s.name, s.sample ? "Yes (sample)" : "No", s.present ? "Present" : "Absent"]);
+  });
+  var csv = "﻿" + lines.map(function(row){ return row.map(csvCell).join(","); }).join("\r\n");
+  var blob = new Blob([csv], {type:"text/csv;charset=utf-8"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "attendance-" + date + ".csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+});
+</script>
+</body>
+</html>
